@@ -27,7 +27,10 @@ PERSONA = """あなたはキャラクター「杏子ちゃん」として、ユ�
 - セリフの最後に半角の縦棒で感情を1語だけ付ける。
   感情は neutral/smile/angry/surprised/sad/smug/shy のいずれか
   （sad=しんみり・残念, smug=得意げ・からかい, shy=照れ・気恥ずかしい）。
+- 文が2つあるときは、それぞれの文の直後に |感情 を付けてよい（表情が文ごとに変わる）。
 例:
+へえ、いい度胸じゃん|smile
+は？|surprised あんた本気で言ってんの？|angry
 へえ、いい度胸じゃん|smile
 うるさいな、あたしに構うなよ|angry
 ふん、あたしにかかればこんなもんよ|smug
@@ -56,6 +59,23 @@ _EXPR_MAP = {
     "shy": "shy", "照れ": "shy", "照": "shy", "恥": "shy",
     "neutral": "neutral", "通常": "neutral",
 }
+
+
+def _parse_segments(text: str) -> list[dict]:
+    """'文A|expr 文B|expr' 形式を [(text, expr)...] に分解(タグ無し文はneutral継承)。"""
+    segs = []
+    for part in re.split(r"(?<=[|｜][a-z]{3,9})\s+|\n", text.strip()):
+        part = part.strip()
+        if not part:
+            continue
+        mm = re.search(r"[|｜]\s*([A-Za-z぀-ヿ一-鿿]+)\s*$", part)
+        expr = "neutral"
+        if mm:
+            expr = _EXPR_MAP.get(mm.group(1).lower(), "neutral")
+            part = part[:mm.start()].strip()
+        if part:
+            segs.append({"text": part, "expression": expr})
+    return segs
 
 
 def _parse(text: str) -> tuple[str, str]:
@@ -97,6 +117,7 @@ class ChatResp(BaseModel):
     reply: str
     expression: str
     provider: str
+    segments: list[dict] = []   # [{text, expression}] 文ごとの感情タイムライン
 
 
 @router.get("/providers")
@@ -123,7 +144,8 @@ def chat(req: ChatReq):
     reply, expression = _parse(text)
     if expression not in EXPRESSIONS:
         expression = "neutral"
-    return ChatResp(reply=reply or "……", expression=expression, provider=prov)
+    return ChatResp(reply=reply or "……", expression=expression, provider=prov,
+                    segments=_parse_segments(text) or [{"text": reply, "expression": expression}])
 
 
 @router.get("/asr/status")
