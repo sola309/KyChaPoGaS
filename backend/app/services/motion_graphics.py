@@ -149,9 +149,12 @@ async def render_html_to_video(
             codec = ["-c:v", "qtrle"]                          # alpha .mov
             vf = ["-vf", "format=rgba"]
         else:
+            # 色(2026-11-22): PNG(RGB)→ YUV は BT.709・tv レンジを明示し、札を付ける(既定は 601・札なしで、
+            # 再生側が 709 と読むと濃い色がずれる)
             codec = ["-c:v", "libx264", "-crf", "16", "-preset", "veryfast",
-                     "-pix_fmt", "yuv420p", "-profile:v", "high"]
-            vf = []
+                     "-pix_fmt", "yuv420p", "-profile:v", "high",
+                     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+            vf = ["-vf", "scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv420p"]
         cmd = [FFMPEG, "-y", "-framerate", str(fps),
                "-i", str(frame_dir / "frame_%06d.png"), *vf, *codec, str(out)]
         enc = await asyncio.create_subprocess_exec(

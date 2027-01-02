@@ -8,7 +8,7 @@ usage: upscale.py <h3up|seedvr2|esrgan> <in.mp4> <out.mp4> [--mp 2.0] [--denoise
 GPU を使うので H3 生成ジョブと同時に流さない(ComfyUI のキューで直列にはなるが、メモリ競合を避ける)。"""
 import argparse, glob, json, os, shutil, subprocess, sys, time, urllib.request, uuid
 API = 'http://localhost:8188'
-C = '~/workspace/projects/KyChaPoGaS/repo/tools/comfyui'
+C = os.environ.get('KCPG_COMFYUI_DIR', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'comfyui'))
 ap = argparse.ArgumentParser()
 ap.add_argument('method', choices=['h3up', 'seedvr2', 'esrgan'])
 ap.add_argument('src'); ap.add_argument('out')

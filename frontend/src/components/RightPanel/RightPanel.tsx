@@ -9,8 +9,10 @@ import { StoragePanel } from './StoragePanel'
 import { MusicPanel } from './MusicPanel'
 import { useJobStore } from '../../store/jobStore'
 import { useUIStore } from '../../store/uiStore'
+import { ReviewPanel } from '../Review/ReviewPanel'
+import { useReviewStore } from '../Review/reviewStore'
 
-type PanelTab = 'assets' | 'layers' | 'generate' | 'music' | 'jobs' | 'storage' | 'reference'
+type PanelTab = 'assets' | 'layers' | 'generate' | 'music' | 'jobs' | 'storage' | 'reference' | 'review'
 
 interface Props {
   projectId: number
@@ -20,6 +22,7 @@ interface Props {
 
 const TABS: { id: PanelTab; label: string; title: string }[] = [
   { id: 'assets',   label: '📂', title: 'アセット' },
+  { id: 'review',   label: '💬', title: 'コメント(版への注文)' },
   { id: 'layers',   label: '🗂', title: 'レイヤー' },
   { id: 'generate', label: '✨', title: '生成' },
   { id: 'music',    label: '🎵', title: '音楽スタジオ' },
@@ -30,6 +33,10 @@ const TABS: { id: PanelTab; label: string; title: string }[] = [
 
 export function RightPanel({ projectId, onAssetsChange, assets }: Props) {
   const [tab, setTab] = useState<PanelTab>('assets')
+  // 💬 書き始めた時・タイムラインの印を押した時に、一覧を出す
+  useEffect(() => useReviewStore.subscribe((s, p) => {
+    if ((s.on && !p.on) || (s.selected != null && s.selected !== p.selected)) setTab('review')
+  }), [])
   const panelOpen = useUIStore(s => s.panelOpen)
   const closeDrawers = useUIStore(s => s.closeDrawers)
   const startSSE = useJobStore(s => s.startSSE)
@@ -96,6 +103,9 @@ export function RightPanel({ projectId, onAssetsChange, assets }: Props) {
       <div className="flex-1 min-h-0 relative">
         <div className={`absolute inset-0 ${tab === 'assets'   ? '' : 'hidden'}`}>
           <AssetPanel projectId={projectId} onAssetsChange={onAssetsChange} />
+        </div>
+        <div className={`absolute inset-0 ${tab === 'review'   ? '' : 'hidden'}`}>
+          <ReviewPanel projectId={projectId} />
         </div>
         <div className={`absolute inset-0 ${tab === 'layers'   ? '' : 'hidden'}`}>
           <LayerPanel assets={assets} />

@@ -1,0 +1,43 @@
+# 本の設計。字と絵は原稿(.md)に、寸法と並びはここに書く。
+# 決まっていない所は「未定」のままにしておく(書名・サークル名・発行日を仮に作らない)。
+title: {{title}}
+subtitle: ""
+author: ""
+circle: ""
+
+# 判型と綴じ
+trim_mm: [182, 257]      # 仕上がりの大きさ(mm)。B5 = [182, 257]・A5 = [148, 210]
+bleed_mm: 3              # 塗り足し(紙は上下左右に 3mm ずつ大きくなる)
+binding: left            # left = 左綴じ(横書き)
+binding_type: saddle     # saddle = 中綴じ(本文は 4 の倍数)/ perfect = 無線綴じ(偶数)
+first_page_no: 3         # 本文の最初のページ番号。表紙を 1 ページ目と数える印刷所が多い
+chapter_start: any       # odd = 章は必ず奇数ページ(右のページ)から。足りなければ白いページが入る
+
+# 版面(本文の字の大きさ・1 行の字数・行送り・1 ページの行数)。Q は 0.25mm
+body: {size_q: 13, chars: 44, line_q: 23, lines: 37}
+margins_mm: {top: 20, inner: 21}   # 天とノド(綴じる側)。小口と地は上の数字から決まる
+
+# 扉(最初のページ)
+title_page:
+  logo: {{title}}
+  note: ""
+  band: ""
+
+# 本に入れる物と順番。章は原稿のファイル名で指す(アプリの目次からも足せる・並べ替えられる)
+sections:
+  - {type: title}
+  - {type: toc, title: 目次}
+  - {type: chapter, src: ch01.md}
+  - {type: colophon}
+
+# 奥付
+colophon:
+  rows:
+    - [書名, {{title}}]
+    - [発行日, 未定]
+    - [著者, 未定]
+    - [発行, 未定]
+    - [連絡先, 未定]
+    - [印刷, 未定]
+    - [組版, KyChaPoGaS book-kit]
+  fine: ""

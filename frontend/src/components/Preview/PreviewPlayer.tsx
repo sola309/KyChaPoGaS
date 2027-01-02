@@ -43,6 +43,7 @@ import { CreditOverlay } from './CreditOverlay'
 import './creditDebug'
 import { CAPTURE, captureState } from '../../capture'
 import { RingOverlay, RingToggleButton } from './RingTool'
+import { ReviewOverlay } from '../Review/ReviewOverlay'
 import { FrameJump, VolumeControl } from './PlayheadControls'
 import { usePhoneUi } from '../../hooks/usePhoneUi'
 
@@ -2250,6 +2251,8 @@ export function PreviewPlayer({ assets, onAsset }: Props) {
 
         {/* 💍 指輪の位置: ON の間だけ、プレビュー全体を受け口で覆って印を付ける(クリックはほかへ漏らさない) */}
         {!CAPTURE && box.w > 1 && <RingOverlay box={box} view={view} assets={assets} projH={projH} />}
+        {/* 💬 コメントの範囲 */}
+        {!CAPTURE && box.w > 1 && <ReviewOverlay box={box} view={view} />}
         {/* 🔤 字幕パネルを開いている間: 字幕の枠(ドラッグで位置・ホイールで大きさ) */}
         {!CAPTURE && box.w > 1 && <CreditOverlay box={box} view={view} projW={projW} projH={projH} canvasRef={compRef} />}
 

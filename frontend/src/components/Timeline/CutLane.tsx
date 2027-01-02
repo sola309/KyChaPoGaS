@@ -220,7 +220,9 @@ export function CutLane({ tracks, clips, assets, pixelsPerFrame, fps, totalWidth
     return { bad, meh }
   }, [cuts, fps])
 
-  if (cuts.length === 0 && dangling == null) return null
+  // カット割りレーンが無いプロジェクトでも、Shotsクリップの🗂からはテイク履歴を開く(12/05: オルタナティブで開かなかった)
+  if (cuts.length === 0 && dangling == null)
+    return takeCut ? <TakeSelector cut={takeCut} sourceClipId={takeCut.clipId} assets={assets} fps={fps} onClose={() => setTakeCut(null)} /> : null
 
   return (
     <div className="flex flex-shrink-0 border-b border-zinc-800" style={{ height: LANE_H }}>

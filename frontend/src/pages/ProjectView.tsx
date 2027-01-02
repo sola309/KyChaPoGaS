@@ -16,6 +16,8 @@ import { useCompListStore, openCompEditor } from '../components/CompEditor/compL
 import { ReviewTimeline } from '../components/Timeline/ReviewTimeline'
 import { timelinePreload, preloadKey } from '../components/Timeline/preload'
 import { useAnalysisStore } from '../store/analysisStore'
+import { ReviewComposer } from '../components/Review/ReviewComposer'
+import { useReviewStore } from '../components/Review/reviewStore'
 import { usePhoneUi, loadPref, savePref } from '../hooks/usePhoneUi'
 
 // 🎞 コンポジション編集画面は開いたときに読み込む(本体のバンドルを重くしない)
@@ -42,6 +44,7 @@ function SaveIndicator() {
 export function ProjectView() {
   const { activeProject } = useProjectStore()
   const [assets, setAssets]       = useState<Asset[]>([])
+  const reviewOn = useReviewStore(st => st.on)
   const shotEditor = useUIStore(st => st.shotEditor)
   const closeShotEditor = useUIStore(st => st.closeShotEditor)
   const [timelineH, setTimelineH] = useState(DEFAULT_TIMELINE_H)
@@ -207,6 +210,14 @@ export function ProjectView() {
             <span>{activeProject.width} × {activeProject.height}</span>
           </div>
           <div className="ml-auto flex items-center gap-3">
+            {!CAPTURE && (
+              <button
+                className={`text-xs border rounded px-2 py-0.5 whitespace-nowrap flex-shrink-0 max-sm:min-h-[36px] ${reviewOn ? 'bg-sky-800 border-sky-500 text-white' : 'border-zinc-700 text-zinc-400 hover:text-white'}`}
+                aria-pressed={reviewOn} data-review-toggle
+                title="いま見ている版の、このコマにコメントを書く"
+                onClick={() => useReviewStore.getState().setOn(!reviewOn)}
+              >💬<span className="max-sm:hidden"> コメント</span></button>
+            )}
             {/* スマホ幅: 折り返さない・押しやすい高さ(「コンポジション」は「コンポ」に縮める) */}
             <button
               className="text-xs text-zinc-400 hover:text-white border border-zinc-700 rounded px-2 py-0.5 whitespace-nowrap flex-shrink-0 max-sm:min-h-[36px] max-sm:text-[13px] max-sm:text-zinc-200"
@@ -241,6 +252,8 @@ export function ProjectView() {
         <div className="flex-1 min-h-0">
           <PreviewPlayer assets={assets} onAsset={addAsset} />
         </div>
+
+        <ReviewComposer />
 
         {/* 📱 確認用タイムライン(スマホ): カットの帯だけ。編集用は下(「✎ 編集する」で切り替え) */}
         {reviewMode && !hideTimeline && (

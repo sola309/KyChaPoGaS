@@ -1,6 +1,7 @@
 from pathlib import Path
 import json
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlmodel import Session, select
 from datetime import datetime
 
@@ -22,6 +23,29 @@ def create_project(data: ProjectCreate, session: Session = Depends(get_session))
     session.commit()
     session.refresh(project)
     return project
+
+
+# ── 一覧の並び(まとめの順・中の順)。全員で共通 ──
+# "/{project_id}" より先に置く(後ろだと "layout" が番号として読まれて 422 になる)
+_LAYOUT = Path(__file__).resolve().parent.parent.parent / "data" / "project_layout.json"
+
+
+class ProjectLayout(BaseModel):
+    folders: list[str] = []
+    order: dict[str, list[int]] = {}     # folder 名("" = 進行中)→ project の番号
+
+
+@router.get("/layout", response_model=ProjectLayout)
+def get_layout():
+    return json.loads(_LAYOUT.read_text(encoding="utf-8")) if _LAYOUT.exists() else ProjectLayout()
+
+
+@router.put("/layout", response_model=ProjectLayout)
+def put_layout(body: ProjectLayout):
+    tmp = _LAYOUT.with_suffix(".tmp")
+    tmp.write_text(body.model_dump_json(indent=1), encoding="utf-8")
+    tmp.replace(_LAYOUT)
+    return body
 
 
 @router.get("/{project_id}", response_model=ProjectRead)

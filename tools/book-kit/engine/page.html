@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>book-kit</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<!-- 画面のプレビュー(アプリの 📖 本 のタブ)も PDF の書き出し(render.py)もこのページを開く。
+     ?book=<本のフォルダ名>  どの本を組むか(../b/<名前>/book.json を読む)
+     ?guides=1              仕上がり線と安全線を出す(画面だけ)
+     ?view=spread           見開きで並べる(画面だけ。PDF の道では付けない)
+     ?draft=1               保存前の原稿をアプリからもらって組む(画面だけ) -->
+<div id="book"></div>
+<script src="md.js"></script>
+<script src="book-engine.js"></script>
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var url = new URL('../b/' + encodeURIComponent(q.get('book') || '') + '/book.json', location.href).href;
+    if (!q.get('draft') || window.parent === window) { BookKit.build(url); return; }
+    // ?draft=1(画面だけ): 保存前の原稿をアプリからもらってから組む。返事がなければ保存済みの原稿で組む
+    var done = false;
+    function go(files) { if (done) return; done = true; BookKit.drafts = files || null; BookKit.build(url); }
+    window.addEventListener('message', function (e) {
+      if (e.origin === location.origin && e.data && e.data.source === 'bookstudio' && e.data.type === 'drafts') go(e.data.files);
+    });
+    window.parent.postMessage({ source: 'bookkit', type: 'hello' }, location.origin);
+    setTimeout(go, 1500);
+  })();
+</script>
+</body>
+</html>

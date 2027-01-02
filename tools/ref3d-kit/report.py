@@ -6,7 +6,7 @@ import json, os, sys, subprocess, glob
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 R = '/tmp/claude-1000/work-s-rebuild/REF3D'
-REPO = '~/workspace/projects/KyChaPoGaS/repo'
+REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 OUT = f'{REPO}/outputs/pocky2026/finish/v13/_share/ref3d_test'
 PY = f'{REPO}/backend/.venv/bin/python'; K = f'{REPO}/tools/feel-kit'
 W, H, N = 1344, 768, 124

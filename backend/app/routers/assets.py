@@ -909,3 +909,36 @@ def remap_takes(body: RemapTakes, session: Session = Depends(get_session)):
     if updated:
         session.commit()
     return {"updated": updated, "detail": detail[:50]}
+
+
+class TakeRecord(_BM):
+    gen_params: dict              # 書き足す生成記録(place・model・derived など)。今の記録に浅く重ねる
+    mark_generated: bool = False  # True なら asset_type を generated に(テイク履歴は生成テイクだけを出すため)
+
+
+@router.post("/{asset_id}/take-record", response_model=AssetRead)
+def set_take_record(asset_id: int, body: TakeRecord, session: Session = Depends(get_session)):
+    """外のスクリプトで作った生成テイク・加工版に生成記録を書き、🗂テイク履歴に出す(12/05)。
+    DB を直接書かないための口。アプリの生成ジョブが書いた記録(prompt を持ち external でないもの)は上書きしない。"""
+    a = session.get(Asset, asset_id)
+    if a is None:
+        raise HTTPException(404, "asset not found")
+    cur: dict = {}
+    if a.gen_params_json:
+        try:
+            cur = json.loads(a.gen_params_json)
+        except Exception:
+            cur = {}
+        if isinstance(cur, dict) and cur.get("prompt") and not cur.get("external"):
+            raise HTTPException(409, "アプリの生成ジョブの記録を持つ素材です(上書きしません)")
+    if not isinstance(cur, dict):
+        cur = {}
+    cur.update(body.gen_params)
+    cur["external"] = True
+    a.gen_params_json = json.dumps(cur, ensure_ascii=False)
+    if body.mark_generated and a.asset_type == "video":
+        a.asset_type = "generated"
+    session.add(a)
+    session.commit()
+    session.refresh(a)
+    return a

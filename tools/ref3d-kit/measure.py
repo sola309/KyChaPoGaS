@@ -10,8 +10,8 @@
 import json, os, sys, subprocess, glob
 import numpy as np
 R = '/tmp/claude-1000/work-s-rebuild/REF3D'
-PY = '~/workspace/projects/KyChaPoGaS/repo/backend/.venv/bin/python'
-K = '~/workspace/projects/KyChaPoGaS/repo/tools/feel-kit'
+PY = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'backend', '.venv', 'bin', 'python')
+K = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'feel-kit')
 EV = json.load(open(f'{R}/events.json'))
 
 

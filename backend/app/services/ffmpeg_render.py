@@ -165,19 +165,30 @@ def _src_fps(path: str) -> float:
         return 0.0
 
 
+# 色の決まり(2026-11-22): 書き出しの中の YUV はすべて BT.709・tv レンジ。エンコードのたびに札を付ける。
+_SWS_CSP = "out_color_matrix=bt709:out_range=tv"
+_CSP_TAGS = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+
+
 def _scale_pad_fps(w: int, h: int, fps: float, alpha: bool = False,
                    fit: str = "contain", fps_start: float = 0.0) -> str:
     fmt = ",format=rgba" if alpha else ""
+    # 色(2026-11-22): RGB → YUV を ffmpeg の既定で通すと BT.601 の係数になり、札も付かない(再生側が 709 と読むと
+    # 赤 200,30,60 が 215,47,58 に見える)。ここ(素材をセグメントにする最初の段)で BT.709・tv レンジへそろえる。
+    # 札つきの素材は札どおりに読み、札なしは ffmpeg の既定(601)= このアプリが昔書いた描き出しの実際、として読む。
+    # 透過(rgba)のセグメントは RGB のまま進み、あとの overlay が下地(709 の札つき)に合わせて変換する。
+    csp = f":{_SWS_CSP}"
+    yuv = "" if alpha else ",format=yuv420p"
     # lanczos = sharper up/down-scaling than the default (bicubic), which matters
     # for crisp footage/MG and avoids the "soft" look on rescale.
     if fit == "cover":
         # fill the frame (crop overflow) — matches the preview compositor's
         # cover-fit, so a transformed LAYER lines up with what you see.
-        body = (f"scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos,"
+        body = (f"scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos+accurate_rnd+full_chroma_int{csp}{yuv},"
                 f"crop={w}:{h}")
     else:
         pad_color = ":color=black@0" if alpha else ""
-        body = (f"scale={w}:{h}:force_original_aspect_ratio=decrease:flags=lanczos,"
+        body = (f"scale={w}:{h}:force_original_aspect_ratio=decrease:flags=lanczos+accurate_rnd+full_chroma_int{csp}{yuv},"
                 f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2{pad_color}")
     # round=up: 出力時刻に対して「その時刻を含む(=以前の)素材フレーム」を選ぶ。
     # プレビュー(video.currentTime が指すフレーム)と同じ規則になる。
@@ -192,17 +203,17 @@ def _scale_pad_fps(w: int, h: int, fps: float, alpha: bool = False,
 #   x264  — crf 16 + medium + high profile ≈ visually lossless (CPU, smaller files)
 #   nvenc — GPU h264_nvenc, cq 19 + p6/hq + AQ (faster on long passes, bigger files)
 _X264_ARGS = ["-c:v", "libx264", "-crf", "16", "-preset", "medium",
-              "-profile:v", "high", "-pix_fmt", "yuv420p"]   # 4:2:0 (high profile rejects 4:4:4)
+              "-profile:v", "high", "-pix_fmt", "yuv420p", *_CSP_TAGS]   # 4:2:0 (high profile rejects 4:4:4)
 # Same crf (= same visual quality) but a faster preset: ~2× quicker, slightly larger
 # files. crf controls quality, preset controls compression efficiency/speed — so this
 # is the cheapest real speedup with no quality loss. Best default for this pipeline
 # (many short ffmpeg passes make NVENC's per-process GPU overhead a net loss).
 _X264_FAST_ARGS = ["-c:v", "libx264", "-crf", "16", "-preset", "veryfast",
-                   "-profile:v", "high", "-pix_fmt", "yuv420p"]
+                   "-profile:v", "high", "-pix_fmt", "yuv420p", *_CSP_TAGS]
 _NVENC_ARGS = ["-c:v", "h264_nvenc", "-preset", "p6", "-tune", "hq",
                "-rc", "vbr", "-cq", "19", "-b:v", "0",
                "-spatial-aq", "1", "-temporal-aq", "1",
-               "-profile:v", "high", "-pix_fmt", "yuv420p"]
+               "-profile:v", "high", "-pix_fmt", "yuv420p", *_CSP_TAGS]
 _VENC = _X264_ARGS          # active encoder args (swapped by configure_encoder)
 _X264 = _VENC               # back-compat alias used by older call sites
 # alpha output uses QuickTime RLE in .mov (NVENC/x264 have no alpha)

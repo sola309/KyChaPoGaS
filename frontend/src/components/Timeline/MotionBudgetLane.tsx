@@ -38,6 +38,10 @@ const SECT_COLOR: Record<string, string> = {
   'つなぎ': '#6e648c', 'イントロ': '#464650', 'アウトロ': '#464650',
 }
 
+/** 「サビ 1」「メロ(1番)」のように名前を足した区間も、元の種類の色で塗る */
+const sectColor = (label: string) =>
+  SECT_COLOR[label] ?? SECT_COLOR[Object.keys(SECT_COLOR).find(k => label.includes(k)) ?? ''] ?? '#555'
+
 interface Cut { idx: number; s: number; e: number }
 
 interface Props {
@@ -87,7 +91,12 @@ export function MotionBudgetLane({ songAssetId, cuts, pixelsPerFrame, totalWidth
   const buildupOverride = useAnalysisStore(s => s.buildupOverride)
   const audioDrums = useAnalysisStore(s => s.audioDrums)
   const am = songAssetId != null ? audioMotion[songAssetId] : undefined
-  const st = songAssetId != null ? audioStructure[songAssetId] : undefined
+  const sectionOverride = useAnalysisStore(s => s.sectionOverride)
+  const st = useMemo(() => {
+    if (songAssetId == null) return undefined
+    const auto = audioStructure[songAssetId], fixed = sectionOverride[songAssetId]
+    return auto && fixed?.length ? { ...auto, sections: fixed } : auto
+  }, [songAssetId, audioStructure, sectionOverride])
   const dr = songAssetId != null ? audioDrums[songAssetId] : undefined
   const st2 = songAssetId != null ? audioStructureAlt[songAssetId] : undefined
   const ovr = songAssetId != null ? buildupOverride[songAssetId] : undefined
@@ -228,7 +237,7 @@ export function MotionBudgetLane({ songAssetId, cuts, pixelsPerFrame, totalWidth
         ctx.fillStyle = '#0e0e11'; ctx.fillRect(view.x, y, W, h)
         for (const sc of st?.sections ?? []) {
           const x0 = xs(sc.start_sec), w = Math.max(1, xs(sc.end_sec) - x0 - 1)
-          ctx.fillStyle = SECT_COLOR[sc.label] ?? '#555'
+          ctx.fillStyle = sectColor(sc.label)
           ctx.fillRect(x0, y, w, h)
           ctx.fillStyle = 'rgba(255,255,255,0.95)'
           fitText(sc.label, x0, y + h - 3, w)
@@ -239,7 +248,7 @@ export function MotionBudgetLane({ songAssetId, cuts, pixelsPerFrame, totalWidth
         for (const sc of st2?.sections ?? []) {
           const x0 = xs(sc.start_sec), w = Math.max(1, xs(sc.end_sec) - x0 - 1)
           ctx.globalAlpha = 0.55
-          ctx.fillStyle = SECT_COLOR[sc.label] ?? '#555'
+          ctx.fillStyle = sectColor(sc.label)
           ctx.fillRect(x0, y + 1, w, h - 2)
           ctx.globalAlpha = 1
         }

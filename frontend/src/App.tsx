@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import { Sidebar } from './components/Sidebar'
 import { ProjectView } from './pages/ProjectView'
 import { GpuStatusBar } from './components/GpuStatusBar'
+import { BackupStatusBadges } from './components/BackupStatusBadges'
 import { CollabToasts } from './components/CollabToasts'
 import { MobileNotice } from './components/MobileNotice'
 import { BrandLogo } from './components/BrandLogo'
@@ -20,6 +21,10 @@ const CompositionStudio = lazy(() => import('./components/Composition/Compositio
 const AiModeView        = lazy(() => import('./components/AiMode/AiModeView').then(m => ({ default: m.AiModeView })))
 const PuppetStudioView  = lazy(() => import('./components/PuppetStudio/PuppetStudioView').then(m => ({ default: m.PuppetStudioView })))
 const LoraLab           = lazy(() => import('./components/Lora/LoraLab').then(m => ({ default: m.LoraLab })))
+const BookStudio        = lazy(() => import('./components/Book/BookStudio').then(m => ({ default: m.BookStudio })))
+const SiteStudio        = lazy(() => import('./components/Site/SiteStudio').then(m => ({ default: m.SiteStudio })))
+const MeishiStudio      = lazy(() => import('./components/Meishi/MeishiStudio').then(m => ({ default: m.MeishiStudio })))
+const IllustStudio      = lazy(() => import('./components/Illust/IllustStudio').then(m => ({ default: m.IllustStudio })))
 
 const AppFallback = () => (
   <div className="flex flex-1 items-center justify-center text-xs text-zinc-500">読み込み中…</div>
@@ -109,7 +114,7 @@ function App() {
   const closeDrawers = useUIStore(s => s.closeDrawers)
 
   // Platform: one app active at a time (video editor / AI companion …)
-  const [activeApp, setActiveApp] = useState<'editor' | 'companion' | 'music' | 'compose' | 'lora' | 'ai' | 'studio'>('editor')
+  const [activeApp, setActiveApp] = useState<'editor' | 'companion' | 'music' | 'compose' | 'lora' | 'ai' | 'studio' | 'book' | 'site' | 'meishi' | 'illust'>('editor')
   const [showSettings, setShowSettings] = useState(false)
   const inspectMode = useUIStore(s => s.inspectMode)
   const setInspectMode = useUIStore(s => s.setInspectMode)
@@ -121,12 +126,16 @@ function App() {
     { id: 'lora' as const, label: '🧪 LoRA' },
     { id: 'companion' as const, label: '🎭 コンパニオン' },
     { id: 'studio' as const, label: '🎎 スタジオ' },
+    { id: 'book' as const, label: '📖 同人誌' },
+    { id: 'site' as const, label: '🌐 HP' },
+    { id: 'meishi' as const, label: '🪪 名刺' },
+    { id: 'illust' as const, label: '🎴 イラスト' },
   ]
 
   return (
     <div className="app-root flex flex-col h-screen bg-zinc-950 text-zinc-100 overflow-hidden">
       {/* GPU / VRAM status bar(モバイルでは非表示にして縦を節約) */}
-      <div className="max-sm:hidden [@media(max-height:500px)_and_(pointer:coarse)]:hidden"><GpuStatusBar /></div>
+      <div className="max-sm:hidden [@media(max-height:500px)_and_(pointer:coarse)]:hidden flex items-stretch bg-zinc-900"><div className="flex-1 min-w-0"><GpuStatusBar /></div><BackupStatusBadges /></div>
 
       {/* App launcher — one app active at a time.
           スマホ幅では絵文字のみ(アクティブタブだけラベル表示)+横スクロールで視認性を確保 */}
@@ -208,6 +217,14 @@ function App() {
         <AiModeView />
       ) : activeApp === 'studio' ? (
         <PuppetStudioView />
+      ) : activeApp === 'book' ? (
+        <BookStudio />
+      ) : activeApp === 'site' ? (
+        <SiteStudio />
+      ) : activeApp === 'meishi' ? (
+        <MeishiStudio />
+      ) : activeApp === 'illust' ? (
+        <IllustStudio />
       ) : (
         <div className="flex flex-1 min-h-0 relative">
           {/* Backdrop behind the mobile drawers */}

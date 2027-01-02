@@ -1,0 +1,212 @@
+/* book-kit: 本のページの見た目。
+   長さは mm と Q(1Q = 0.25mm)で書く。画面の px で書かない(刷り寸がずれる)。
+   寸法の変数(--trim-w など)は book-engine.js が book.yaml から入れる。
+   フォントは ../fonts/(backend/data/fonts/book-kit → backend/data/fonts の順に探して配られる)。 */
+
+@font-face { font-family: "BK Mincho"; font-weight: 400; src: url("../fonts/ShipporiMincho-Regular.ttf"); }
+@font-face { font-family: "BK Mincho"; font-weight: 700; src: url("../fonts/ShipporiMincho-Bold.ttf"); }
+/* BK Gothic = Noto Sans JP、BK Display = Josefin Sans を、TrueType の輪郭・太さ 1 つのフォントに直した物
+   (tools/make_fonts.py)。元の .otf(CFF)と可変フォントは、Chromium が PDF に Type 3 で埋め込んでしまうため。 */
+@font-face { font-family: "BK Gothic"; font-weight: 400; src: url("../fonts/BKGothic-Regular.ttf"); }
+@font-face { font-family: "BK Gothic"; font-weight: 500; src: url("../fonts/BKGothic-Medium.ttf"); }
+@font-face { font-family: "BK Gothic"; font-weight: 700; src: url("../fonts/BKGothic-Bold.ttf"); }
+@font-face { font-family: "BK Gothic"; font-weight: 900; src: url("../fonts/BKGothic-Black.ttf"); }
+@font-face { font-family: "BK Display"; font-weight: 300; src: url("../fonts/BKDisplay-Light.ttf"); }
+@font-face { font-family: "BK Display"; font-weight: 400; src: url("../fonts/BKDisplay-Regular.ttf"); }
+@font-face { font-family: "BK Display"; font-weight: 500; src: url("../fonts/BKDisplay-Medium.ttf"); }
+@font-face { font-family: "BK Display"; font-weight: 600; src: url("../fonts/BKDisplay-SemiBold.ttf"); }
+@font-face { font-family: "BK Display"; font-weight: 700; src: url("../fonts/BKDisplay-Bold.ttf"); }
+@font-face { font-family: "BK Mono"; font-weight: 400; src: local("DejaVu Sans Mono"); }
+@font-face { font-family: "BK Mono"; font-weight: 700; src: local("DejaVu Sans Mono Bold"), local("DejaVu Sans Mono"); }
+
+:root {
+  --trim-w: 182mm; --trim-h: 257mm; --bleed: 3mm;
+  --tbw: 143mm; --tbh: 212.75mm;
+  --m-top: 20mm; --m-inner: 21mm; --m-outer: 18mm; --m-bottom: 24.25mm;
+  --fs: 13Q; --lh: 23Q; --gap: 40mm;
+  /* 墨の濃さ。本文 1 色刷りなので色は使わない。10% より薄い網は刷りで飛びやすいので使わない */
+  --k: #000; --k85: #262626; --k70: #4d4d4d; --k50: #808080; --k30: #b3b3b3; --k20: #cccccc; --k10: #e6e6e6;
+  --f-body: "BK Mincho", "BK Gothic", serif;   /* 明朝に無い字(半角のかぎかっこ ｢｣ など)はゴシックで。ブラウザの代わりのフォントは PDF で Type 3 になる */
+  --f-head: "BK Gothic", sans-serif;
+  --f-mono: "BK Mono", "BK Gothic", monospace;
+  --f-disp: "BK Display", "BK Gothic", sans-serif;
+  --hair: 0.12mm;   /* いちばん細い線。これより細くしない */
+}
+
+html, body { margin: 0; padding: 0; background: #fff; }
+body {
+  font-family: var(--f-body); font-size: var(--fs); line-height: var(--lh); color: var(--k);
+  font-kerning: normal; -webkit-font-smoothing: antialiased;
+  line-break: strict; word-break: normal; overflow-wrap: break-word; hyphens: none;
+  text-spacing-trim: normal; text-autospace: normal;
+}
+
+/* ---- 紙(仕上がり + 塗り足し)---- */
+.sheet {
+  position: relative; overflow: hidden; background: #fff;
+  width: calc(var(--trim-w) + 2 * var(--bleed)); height: calc(var(--trim-h) + 2 * var(--bleed));
+  break-inside: avoid; break-after: page;
+}
+.sheet:last-child { break-after: auto; }
+.trim { position: absolute; left: var(--bleed); top: var(--bleed); width: var(--trim-w); height: var(--trim-h); }
+/* 版面の窓。となりの段(= 前後のページ)を隠す。はみ出しは切らずに見せて点検で拾う */
+.win { position: absolute; top: var(--m-top); width: var(--tbw); height: var(--tbh); clip-path: inset(-3mm -14mm -3mm -14mm); }
+.gutter-left .win { left: var(--m-inner); }
+.gutter-right .win { left: var(--m-outer); }
+.flow {
+  width: var(--tbw); height: var(--tbh);
+  column-width: var(--tbw); column-gap: var(--gap); column-fill: auto;
+  widows: 2; orphans: 2;
+}
+.measuring { position: absolute; left: 0; top: 0; visibility: hidden; }
+
+/* ---- 柱・ノンブル・ツメ ---- */
+.hashira { position: absolute; top: 10.5mm; font: 500 9.5Q/1 var(--f-head); letter-spacing: 0.06em; color: var(--k70); white-space: nowrap; }
+.gutter-left .hashira { right: var(--m-outer); }
+.gutter-right .hashira { left: var(--m-outer); }
+.nombre { position: absolute; bottom: 11mm; font: 500 12Q/1 var(--f-disp); letter-spacing: 0.04em; }
+.gutter-left .nombre { right: var(--m-outer); }
+.gutter-right .nombre { left: var(--m-outer); }
+/* 隠しノンブル: 扉など数字を見せないページ。綴じ側の奥に小さく */
+.nombre.hidden { bottom: 9mm; font: 400 6.5Q/1 var(--f-head); color: var(--k50); }
+.gutter-left .nombre.hidden { left: 2mm; right: auto; }
+.gutter-right .nombre.hidden { right: 2mm; left: auto; }
+.tsume {
+  position: absolute; width: calc(6mm + var(--bleed)); height: 13mm; background: var(--k85); color: #fff;
+  font: 700 13Q/13mm var(--f-disp); text-align: center; box-sizing: border-box;
+}
+.gutter-left .tsume { right: calc(-1 * var(--bleed)); padding-right: var(--bleed); }
+.gutter-right .tsume { left: calc(-1 * var(--bleed)); padding-left: var(--bleed); }
+
+/* ---- 本文 ---- */
+.flow p { margin: 0; text-indent: 1em; text-align: justify; }
+.flow strong { font-family: var(--f-head); font-weight: 700; }
+.flow a { color: inherit; text-decoration: none; }
+.flow code { font-family: var(--f-mono); font-size: 0.9em; background: var(--k10); padding: 0 0.3em; border-radius: 0.4mm; }
+.flow rt { font-size: 0.5em; font-family: var(--f-head); }
+.flow sup.fn { font: 500 0.62em/1 var(--f-head); vertical-align: super; margin-left: 0.1em; }
+
+h1.chapter {
+  break-before: column; position: relative; box-sizing: border-box; margin: 0 0 11.5mm;
+  height: 57.5mm; border-bottom: 0.9mm solid var(--k); font-family: var(--f-head);
+}
+h1.chapter .ch-label { position: absolute; left: 0; top: 2mm; font: 500 11Q/1 var(--f-disp); letter-spacing: 0.32em; text-transform: uppercase; color: var(--k70); }
+h1.chapter .ch-no { position: absolute; right: -1mm; top: -3mm; font: 300 150Q/1 var(--f-disp); color: var(--k30); }
+h1.chapter .ch-title { position: absolute; left: 0; right: 30mm; bottom: 5mm; font-weight: 900; font-size: 30Q; line-height: 40Q; font-feature-settings: "palt"; letter-spacing: 0.02em; }
+h1.chapter.plain .ch-title { right: 0; }
+.flow .lead { margin: 0 0 11.5mm; padding: 0; font: 400 12.5Q/23Q var(--f-head); color: var(--k85); text-align: justify; }
+
+h2 {
+  margin: 34.5Q 0 11.5Q; padding-left: 3.2mm; border-left: 1.6mm solid var(--k);
+  font: 700 17Q/23Q var(--f-head); font-feature-settings: "palt"; break-after: avoid;
+}
+h2 .no { font-family: var(--f-disp); font-weight: 600; font-size: 18Q; margin-right: 0.7em; }
+h3 { margin: 23Q 0 0; font: 700 13.5Q/23Q var(--f-head); break-after: avoid; }
+h3::before { content: "■"; font-size: 0.7em; margin-right: 0.5em; vertical-align: 0.1em; }
+h1 + h2, .lead + h2 { margin-top: 0; }
+
+.flow ul, .flow ol { margin: 11.5Q 0; padding-left: 1.7em; }
+.flow li { text-align: justify; }
+.flow li::marker { font-family: var(--f-head); font-size: 0.85em; }
+.flow blockquote { margin: 11.5Q 0; padding: 0 0 0 1.5em; border-left: var(--hair) solid var(--k50); color: var(--k85); }
+
+/* 図 */
+figure { margin: 17.25Q 0; text-align: center; break-inside: avoid; }
+figure img { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+figure img.framed { outline: var(--hair) solid var(--k50); }
+figure svg { display: block; margin: 0 auto; max-width: 100%; height: auto; font-family: var(--f-head); }
+figcaption { margin-top: 2.2mm; font: 400 11Q/17Q var(--f-head); text-align: center; text-wrap: balance; }
+figcaption .no { font-weight: 700; margin-right: 0.8em; }
+
+/* 表 */
+figure.tbl { text-align: left; }
+figure.tbl figcaption { margin: 0 0 1.6mm; text-align: left; }
+table { width: 100%; border-collapse: collapse; font: 400 11.5Q/18Q var(--f-head); }
+th { text-align: left; font-weight: 700; padding: 1.3mm 2mm; border-top: 0.4mm solid var(--k); border-bottom: 0.18mm solid var(--k); white-space: nowrap; }
+td { padding: 1.3mm 2mm; vertical-align: top; border-bottom: var(--hair) solid var(--k50); }
+tbody tr:last-child td { border-bottom: 0.4mm solid var(--k); }
+td code { background: none; padding: 0; }
+
+/* コード */
+.code { margin: 17.25Q 0; }
+/* 10 行までの短いコードは途中で切らない。長いコードは切れるが、頭と終わりに 1 行だけ残さない */
+.code:not(:has(.ln:nth-child(11))) { break-inside: avoid; }
+.code .ln:nth-child(2), .code .ln:last-child { break-before: avoid; }
+.code-title { display: inline-block; padding: 0.9mm 2.6mm 0.7mm; background: var(--k85); color: #fff; font: 700 10Q/1.3 var(--f-head); break-after: avoid; }
+.code-title .no { margin-right: 0.8em; }
+.code pre {
+  margin: 0; padding: 2.4mm 3mm; background: var(--k10); border-left: 1mm solid var(--k85);
+  font: 400 10.5Q/16.5Q var(--f-mono); tab-size: 2; text-align: left;
+  white-space: pre-wrap; overflow-wrap: anywhere; line-break: anywhere;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone; orphans: 3; widows: 3;
+}
+.code pre code { font: inherit; background: none; padding: 0; }
+.code .ln { display: block; min-height: 16.5Q; }
+
+/* 囲み(注意・コラム)*/
+.box { margin: 17.25Q 0; padding: 3mm 4mm 3.2mm; border: 0.25mm solid var(--k); break-inside: avoid; font: 400 12Q/20Q var(--f-head); }
+.box p { text-indent: 0; }
+.box p + p { margin-top: 1.5mm; }
+.box-title { font-weight: 700; margin-bottom: 1mm; }
+.box-title::before { content: attr(data-label); display: inline-block; margin-right: 0.8em; padding: 0.5mm 1.8mm 0.3mm; background: var(--k); color: #fff; font: 600 9.5Q/1.3 var(--f-disp); letter-spacing: 0.12em; vertical-align: 0.12em; }
+.box.column { border: 0; border-top: 0.9mm solid var(--k); border-bottom: var(--hair) solid var(--k); background: var(--k10); }
+
+/* 章末の注 */
+.notes { margin-top: 23Q; padding-top: 2mm; border-top: var(--hair) solid var(--k); font: 400 10.5Q/17Q var(--f-head); }
+.notes ol { margin: 0; padding-left: 2em; }
+.pagebreak { break-after: column; height: 0; }
+
+/* ---- 目次 ---- */
+.toc-list { list-style: none; margin: 0; padding: 0; font-family: var(--f-head); }
+.toc-list li { display: flex; align-items: baseline; break-inside: avoid; text-align: left; }
+.toc-list .t { flex: 0 1 auto; }
+.toc-list .dots { flex: 1 1 auto; min-width: 8mm; margin: 0 2mm; border-bottom: 0.25mm dotted var(--k50); transform: translateY(-1mm); }
+.toc-list .p { flex: 0 0 auto; font-family: var(--f-disp); font-weight: 500; min-width: 2em; text-align: right; }
+.toc-list .l1 { margin-top: 23Q; font-weight: 700; font-size: 14.5Q; line-height: 28Q; border-bottom: var(--hair) solid var(--k); }
+.toc-list .l1 .dots { border: 0; }
+.toc-list .l1 .tno { display: inline-block; min-width: 25mm; font: 600 11Q/1 var(--f-disp); letter-spacing: 0.2em; text-transform: uppercase; color: var(--k70); }
+.toc-list .l2 { font-size: 12Q; line-height: 23Q; padding-left: 25mm; }
+.toc-list .l2 .tno { font-family: var(--f-disp); font-weight: 600; margin-right: 0.8em; }
+
+/* ---- 扉 ---- */
+.title-page { position: absolute; inset: 0; font-family: var(--f-head); }
+.title-page .band { position: absolute; left: calc(-1 * var(--bleed)); right: calc(-1 * var(--bleed)); bottom: calc(-1 * var(--bleed)); height: calc(34mm + var(--bleed)); background: var(--k); }
+.title-page .rule { position: absolute; left: 24mm; top: 30mm; width: 0.9mm; height: 128mm; background: var(--k); }
+.title-page .name { position: absolute; left: 31mm; top: 28mm; right: 16mm; }
+.title-page .expand { margin: 0; font: 300 19Q/31Q var(--f-disp); letter-spacing: 0.06em; color: var(--k50); }
+.title-page .expand strong { font-weight: 700; color: var(--k); }
+.title-page .expand .ja { display: inline-block; margin-left: 0.9em; font: 400 9.5Q/1 var(--f-head); letter-spacing: 0.08em; color: var(--k70); }
+.title-page h1 { margin: 16mm 0 0; font: 700 74Q/1 var(--f-disp); letter-spacing: -0.01em; }
+.title-page .yomi { margin: 3mm 0 0; font: 500 11Q/1 var(--f-head); letter-spacing: 0.5em; color: var(--k70); }
+.title-page .sub { margin: 13mm 0 0; font: 900 25Q/38Q var(--f-head); font-feature-settings: "palt"; letter-spacing: 0.03em; }
+.title-page .note { margin: 4mm 0 0; font: 400 11Q/19Q var(--f-head); color: var(--k70); }
+.title-page .who { position: absolute; left: 31mm; bottom: 46mm; font: 500 13Q/22Q var(--f-head); }
+.title-page .who b { font: 600 22Q/1 var(--f-disp); letter-spacing: 0.06em; margin-right: 0.6em; }
+.title-page .band-text { position: absolute; left: 31mm; right: 16mm; bottom: 12mm; color: #fff; font: 400 10Q/17Q var(--f-head); letter-spacing: 0.04em; }
+
+/* ---- 奥付 ---- */
+.colophon { position: absolute; left: 0; right: 0; bottom: 0; font-family: var(--f-head); }
+.colophon h1 { margin: 0 0 1mm; font: 900 20Q/30Q var(--f-head); font-feature-settings: "palt"; }
+.colophon .sub { margin: 0 0 5mm; font: 400 11Q/18Q var(--f-head); color: var(--k70); }
+.colophon dl { margin: 0; padding: 3mm 0; border-top: 0.6mm solid var(--k); border-bottom: var(--hair) solid var(--k); display: grid; grid-template-columns: 26mm 1fr; row-gap: 1mm; font-size: 11.5Q; line-height: 19Q; }
+.colophon dt { font-weight: 700; }
+.colophon dd { margin: 0; }
+.colophon .fine { margin: 3mm 0 0; font: 400 9.5Q/16Q var(--f-head); color: var(--k70); text-align: justify; }
+.fixed { position: absolute; inset: 0; }
+
+/* ---- 画面での見え方(刷りには出ない)---- */
+@media screen {
+  body { background: #5b5e63; }
+  /* safe: 窓が紙より狭いときは左に寄せる(真ん中のままだと左の端へ届かない) */
+  #book { display: flex; flex-direction: column; align-items: safe center; gap: 6mm; padding: 6mm 0; }
+  .sheet { box-shadow: 0 0.6mm 3mm rgba(0, 0, 0, 0.45); }
+  body.guides .sheet::after { content: ""; position: absolute; inset: var(--bleed); outline: 0.2mm solid rgba(255, 0, 80, 0.8); pointer-events: none; }
+  body.guides .trim::after { content: ""; position: absolute; inset: 5mm; outline: 0.15mm dashed rgba(0, 150, 255, 0.8); pointer-events: none; }
+
+  /* 見開き(?view=spread): ノド側の塗り足しを切り、仕上がりどうしを真ん中で付ける。
+     gutter-right = 左のページ、gutter-left = 右のページ。相手のいないページは自分の側に寄せ、反対側は空ける */
+  .spread { display: flex; width: calc(2 * var(--trim-w) + 2 * var(--bleed)); filter: drop-shadow(0 0.6mm 2.4mm rgba(0, 0, 0, 0.45)); }
+  .spread .sheet { flex: none; box-shadow: none; }
+  .spread .gutter-right { order: 1; margin-right: calc(-2 * var(--bleed)); clip-path: inset(0 var(--bleed) 0 0); }
+  .spread .gutter-left { order: 2; margin-left: auto; clip-path: inset(0 0 0 var(--bleed)); }
+}

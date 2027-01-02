@@ -31,6 +31,7 @@ import { PinSwapModal } from './PinSwapModal'
 import { NightBatchPanel } from './NightBatchPanel'
 import { I2VSelPopover } from './I2VSelPopover'
 import { RhythmLane } from './RhythmLane'
+import { ReviewLane } from '../Review/ReviewLane'
 import { MotionBudgetLane } from './MotionBudgetLane'
 import { MB_ROWS, MB_ALL, MB_COMPACT } from './motionBudgetRows'
 import { timelinePreload, preloadKey } from './preload'
@@ -346,13 +347,12 @@ const [showRenderDialog, setShowRenderDialog] = useState(false)
 
   // Find the first audio clip that has beat analysis
   const beatInfo = useMemo(() => {
-    for (const clip of clips) {
-      if (!clip.asset_id) continue
-      const b = beats[clip.asset_id]
-      if (b) return { beat: b, clip }
-    }
-    return null
-  }, [clips, beats])
+    // 非表示の曲(前の版など)は後回し。表示中の曲があればそれを使う
+    const hidden = new Set(tracks.filter(t => t.hidden).map(t => t.id))
+    const withBeat = clips.filter(c => c.asset_id && beats[c.asset_id])
+    const clip = withBeat.find(c => !hidden.has(c.track_id)) ?? withBeat[0]
+    return clip ? { beat: beats[clip.asset_id!], clip } : null
+  }, [clips, beats, tracks])
 
   // 移動量バジェットの上限(画面幅%)。ここを動かして「音に対して画がどれくらい動くべきか」を
   // 実映像と見比べながら決める。既定18%は4-5秒のカットでゆるいトラック相当。
@@ -378,7 +378,9 @@ const [showRenderDialog, setShowRenderDialog] = useState(false)
     // 楽観更新してから保存(戻り待ちだと連続操作で取りこぼす)
     useAnalysisStore.setState(s2 => ({ buildupOverride: { ...s2.buildupOverride, [songId]: next } }))
     try {
-      if (next.length) await analysisApi.putOverride(songId, 'audio_structure', { buildups: next })
+      // 人が直した区間(sections)も同じ上書きに入っているので、盛り上げだけ書き換えて残す
+      const sections = useAnalysisStore.getState().sectionOverride[songId]
+      if (next.length || sections?.length) await analysisApi.putOverride(songId, 'audio_structure', { buildups: next, ...(sections ? { sections } : {}) })
       else await analysisApi.clearOverride(songId, 'audio_structure')
     } catch { /* 失敗してもUIは次の再読込で戻る */ }
   }, [beatInfo])
@@ -1248,6 +1250,8 @@ const [showRenderDialog, setShowRenderDialog] = useState(false)
             />
           </div>
 
+          {/* 💬 版へのコメントの印 */}
+          {!CAPTURE && <ReviewLane pixelsPerFrame={pixelsPerFrame} fps={fps} totalWidth={totalWidth} />}
           {/* Beat ruler (shown only when beat analysis is available) */}
           {beatInfo && (
             <div className="flex flex-shrink-0">

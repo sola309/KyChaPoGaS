@@ -25,6 +25,8 @@ interface AnalysisState {
   audioStructureAlt: Record<number, AudioStructure>
   /** 盛り上げ判定の手動上書き(自動判定より優先)。キーは楽曲アセットID */
   buildupOverride: Record<number, AudioStructure['buildups']>
+  /** 人が確かめた区間(サビ・間奏など)。あれば自動解析より優先する */
+  sectionOverride: Record<number, AudioStructure['sections'] | undefined>
   /** ドラム個別打点(キック/スネア/…)。キーは楽曲アセットID */
   audioDrums: Record<number, AudioDrums>
   loading: Record<number, boolean>
@@ -46,6 +48,7 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
   audioStructure: {},
   audioStructureAlt: {},
   buildupOverride: {},
+  sectionOverride: {},
   audioDrums: {},
   loading: {},
 
@@ -62,6 +65,7 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
       const audioDrums = { ...get().audioDrums }
       const audioStructureAlt = { ...get().audioStructureAlt }
       const buildupOverride = { ...get().buildupOverride }
+      const sectionOverride = { ...get().sectionOverride }
 
       for (const r of results) {
         if (r.analysis_type === 'audio_beats') beats[assetId]  = r.result as BeatAnalysis
@@ -73,9 +77,9 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
         if (r.analysis_type === 'audio_drums')     audioDrums[assetId] = r.result as AudioDrums
         if (r.analysis_type === 'audio_structure_alt') audioStructureAlt[assetId] = r.result as AudioStructure
         if (r.analysis_type === 'audio_structure_override')
-          buildupOverride[assetId] = (r.result as AudioStructure).buildups
+          { buildupOverride[assetId] = (r.result as AudioStructure).buildups; sectionOverride[assetId] = (r.result as AudioStructure).sections }
       }
-      set({ beats, scenes, motion, curves, audioMotion, audioStructure, audioDrums, audioStructureAlt, buildupOverride })
+      set({ beats, scenes, motion, curves, audioMotion, audioStructure, audioDrums, audioStructureAlt, buildupOverride, sectionOverride })
     } finally {
       set(s => ({ loading: { ...s.loading, [assetId]: false } }))
     }
@@ -95,6 +99,7 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
       const audioDrums = { ...get().audioDrums }
       const audioStructureAlt = { ...get().audioStructureAlt }
       const buildupOverride = { ...get().buildupOverride }
+      const sectionOverride = { ...get().sectionOverride }
       for (const [idStr, results] of Object.entries(byAsset)) {
         const id = Number(idStr)
         for (const r of results) {
@@ -107,10 +112,10 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
           if (r.analysis_type === 'audio_drums')     audioDrums[id] = r.result as AudioDrums
           if (r.analysis_type === 'audio_structure_alt') audioStructureAlt[id] = r.result as AudioStructure
           if (r.analysis_type === 'audio_structure_override')
-            buildupOverride[id] = (r.result as AudioStructure).buildups
+            { buildupOverride[id] = (r.result as AudioStructure).buildups; sectionOverride[id] = (r.result as AudioStructure).sections }
         }
       }
-      set({ beats, scenes, motion, curves, audioMotion, audioStructure, audioDrums, audioStructureAlt, buildupOverride })
+      set({ beats, scenes, motion, curves, audioMotion, audioStructure, audioDrums, audioStructureAlt, buildupOverride, sectionOverride })
     } finally {
       set(s => ({ loading: { ...s.loading, ...Object.fromEntries(assetIds.map(id => [id, false])) } }))
     }

@@ -23,7 +23,7 @@ const require = createRequire(join(REPO, 'frontend', 'package.json'))
 const { chromium } = require('playwright-core')
 
 const EXEC = process.env.QA_CHROME ||
-  '~/.cache/ms-playwright/chromium-1223/chrome-linux/chrome'
+  join(process.env.HOME || '', '.cache/ms-playwright/chromium-1223/chrome-linux/chrome')
 const LIBS = join(REPO, 'tools', 'mg-libs')
 
 // ── args ──────────────────────────────────────────────────────────────────
